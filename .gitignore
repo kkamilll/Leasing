@@ -1,0 +1,4 @@
+# Dane klientów i kopie zapasowe — NIGDY nie wrzucaj do repozytorium
+data/
+node_modules/
+.env
