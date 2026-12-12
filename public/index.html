@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Leasing i Wypożyczalnia</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="loading">
+  <!-- Ekran logowania / pierwszej konfiguracji -->
+  <div id="auth" hidden>
+    <div class="auth-box">
+      <div class="brand dark"><span class="logo">L</span><div><strong>Leasing</strong><small>i Wypożyczalnia</small></div></div>
+      <div id="auth-body"></div>
+    </div>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo">L</span><div><strong>Leasing</strong><small id="company-name">i Wypożyczalnia</small></div></div>
+    <nav id="nav">
+      <a href="#/pulpit" data-route="pulpit">Pulpit</a>
+      <a href="#/wypozyczenia" data-route="wypozyczenia">Wypożyczenia <span class="badge" id="b-rent"></span></a>
+      <a href="#/rezerwacje" data-route="rezerwacje">Rezerwacje <span class="badge" id="b-res"></span></a>
+      <a href="#/zwroty" data-route="zwroty">Zwroty <span class="badge warn" id="b-ret"></span></a>
+      <a href="#/kalendarz" data-route="kalendarz">Kalendarz</a>
+      <a href="#/leasing" data-route="leasing">Leasing <span class="badge warn" id="b-lease"></span></a>
+      <a href="#/sprzet" data-route="sprzet">Sprzęt</a>
+      <a href="#/klienci" data-route="klienci">Klienci</a>
+      <a href="#/raporty" data-route="raporty">Raporty</a>
+      <div class="nav-admin">
+        <span class="nav-label">Administracja</span>
+        <a href="#/uzytkownicy" data-route="uzytkownicy">Użytkownicy</a>
+        <a href="#/dziennik" data-route="dziennik">Dziennik zmian</a>
+        <a href="#/ustawienia" data-route="ustawienia">Ustawienia</a>
+      </div>
+    </nav>
+    <div class="userbox">
+      <div><strong id="user-name"></strong><small id="user-role"></small></div>
+      <div class="userbox-actions">
+        <button type="button" class="small ghost" id="btn-password">Zmień hasło</button>
+        <button type="button" class="small ghost" id="btn-logout">Wyloguj</button>
+      </div>
+    </div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <h1 id="title"></h1>
+      <div id="actions"></div>
+    </header>
+    <section id="view"></section>
+  </main>
+
+  <dialog id="modal">
+    <form method="dialog" id="modal-form">
+      <header><h2 id="modal-title"></h2><button type="button" class="icon" data-close aria-label="Zamknij">✕</button></header>
+      <div id="modal-body"></div>
+      <footer id="modal-footer"></footer>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

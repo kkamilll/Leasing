@@ -1,0 +1,4 @@
+leasing.twojadomena.pl {
+	encode gzip
+	reverse_proxy app:3000
+}
