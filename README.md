@@ -50,7 +50,7 @@ nano Caddyfile          # wpisz swoją domenę
 docker compose up -d
 ```
 
-Pierwsze konto: odkomentuj `ADMIN_LOGIN` i `ADMIN_PASSWORD` w `docker-compose.yml`, zaloguj się, potem usuń te linie i zmień hasło. Nie wystawiaj aplikacji do internetu bez HTTPS.
+Nie wystawiaj aplikacji do internetu bez HTTPS. Krok po kroku (pierwsze konto, Render, kopie): [docs/hosting.md](docs/hosting.md).
 
 ## Bezpieczeństwo
 
