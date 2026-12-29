@@ -1,5 +1,5 @@
 'use strict';
-// Leasing i Wypożyczalnia — serwer HTTP bez zewnętrznych zależności (Node.js 22.5+)
+// Leasing i Wypożyczalnia - serwer HTTP bez zewnętrznych zależności (Node.js 22.5+)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -311,7 +311,7 @@ timer.unref();
 server.listen(config.port, config.host, () => {
   const shown = config.host === '0.0.0.0' ? 'localhost' : config.host;
   console.log(`\n  Leasing i Wypożyczalnia działa:  http://${shown}:${config.port}\n  Dane: ${store.file}\n  Zatrzymanie: Ctrl+C\n`);
-  if (!store.db.users.length) console.log('  Pierwsze uruchomienie — otwórz stronę w przeglądarce i utwórz konto administratora.\n');
+  if (!store.db.users.length) console.log('  Pierwsze uruchomienie - otwórz stronę w przeglądarce i utwórz konto administratora.\n');
 });
 function shutdown() {
   server.close(() => { store.close(); process.exit(0); });

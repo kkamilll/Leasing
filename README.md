@@ -2,6 +2,8 @@
 
 Aplikacja dla wypożyczalni sprzętu i leasingu: wypożyczenia, rezerwacje, zwroty z kaucją, umowy z harmonogramem rat i raporty.
 
+![Pulpit](docs/screenshot.png)
+
 ## Funkcje
 
 - **Wypożyczenia i rezerwacje:** kilka sprzętów naraz, stawki, rabat, kaucja, kontrola kolizji terminów, przedłużanie

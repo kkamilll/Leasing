@@ -4,8 +4,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(Number(n) || 0);
-const fmtDate = (d) => (d ? new Date(d.slice(0, 10) + 'T00:00:00').toLocaleDateString('pl-PL') : '—');
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('pl-PL') : '—');
+const fmtDate = (d) => (d ? new Date(d.slice(0, 10) + 'T00:00:00').toLocaleDateString('pl-PL') : '-');
+const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('pl-PL') : '-');
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
@@ -17,7 +17,7 @@ async function api(path, method = 'GET', body) {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch('/api/' + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && !['login', 'session', 'setup'].includes(path)) { showAuth('Sesja wygasła — zaloguj się ponownie.'); throw new AuthError(data.error); }
+  if (res.status === 401 && !['login', 'session', 'setup'].includes(path)) { showAuth('Sesja wygasła - zaloguj się ponownie.'); throw new AuthError(data.error); }
   if (!res.ok) throw new Error(data.error || 'Błąd ' + res.status);
   return data;
 }
@@ -222,7 +222,7 @@ function contactLinks(customerId, subject, text) {
     c.phone ? `<a class="link" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '',
   ].filter(Boolean).join(' · ');
 }
-const rentalReminder = (r) => contactLinks(r.customerId, `Przypomnienie o zwrocie — ${r.number}`,
+const rentalReminder = (r) => contactLinks(r.customerId, `Przypomnienie o zwrocie - ${r.number}`,
   `przypominamy, że termin zwrotu sprzętu (${itemsText(r)}) w ramach wypożyczenia ${r.number} ${r.plannedReturn < today() ? 'minął' : 'przypada'} ${fmtDate(r.plannedReturn)}. Prosimy o zwrot lub kontakt w celu przedłużenia.`);
 
 // ================= Widoki =================
@@ -247,9 +247,9 @@ views.pulpit = async () => {
     <div class="stat"><div class="label">Sprzęt dostępny</div><div class="value">${c.available} / ${c.assets}</div><div class="sub">${c.service} w serwisie</div></div>
     <div class="stat"><div class="label">Przychód w tym miesiącu</div><div class="value">${money(d.revenueMonth.rentals + d.revenueMonth.leases)}</div><div class="sub">wyp. ${money(d.revenueMonth.rentals)} · raty ${money(d.revenueMonth.leases)}</div></div>
   </div>`;
-  if (c.unsettled) html += `<div class="note">${c.unsettled} zwróconych wypożyczeń czeka na rozliczenie dopłaty — <a class="link" href="#/zwroty" data-set="retTab:done">zobacz</a>.</div>`;
+  if (c.unsettled) html += `<div class="note">${c.unsettled} zwróconych wypożyczeń czeka na rozliczenie dopłaty - <a class="link" href="#/zwroty" data-set="retTab:done">zobacz</a>.</div>`;
   html += `<div class="grid2">
-  <div class="panel"><h3>Zwroty — po terminie i w ciągu 7 dni</h3>${table([
+  <div class="panel"><h3>Zwroty - po terminie i w ciągu 7 dni</h3>${table([
     { h: 'Termin', f: (r) => `${fmtDate(r.plannedReturn)}<div class="muted">${dueText(r.plannedReturn)}</div>` },
     { h: 'Wypożyczenie', f: (r) => `${esc(itemsText(r))}<div class="muted">${esc(custName(r.customerId))} · ${rentalReminder(r)}</div>` },
     { h: '', cls: 'actions', f: (r) => `<button class="small primary" data-return="${r.id}">Przyjmij zwrot</button>` },
@@ -259,9 +259,9 @@ views.pulpit = async () => {
     { h: 'Rezerwacja', f: (r) => `${esc(itemsText(r))}<div class="muted">${esc(custName(r.customerId))}</div>` },
     { h: '', cls: 'actions', f: (r) => `<button class="small primary" data-issue="${r.id}" ${r.startDate > t ? 'disabled title="Wydanie możliwe od dnia rozpoczęcia"' : ''}>Wydaj</button>` },
   ], d.toIssue, 'Brak rezerwacji na najbliższy tydzień')}</div>
-  <div class="panel"><h3>Raty leasingowe — zaległe i na 7 dni</h3>${table([
+  <div class="panel"><h3>Raty leasingowe - zaległe i na 7 dni</h3>${table([
     { h: 'Termin', f: (i) => `${fmtDate(i.dueDate)}${i.dueDate < t ? '<div class="muted" style="color:var(--bad)">zaległa</div>' : ''}` },
-    { h: 'Umowa', f: (i) => `${esc(i.number)} · rata ${i.n}<div class="muted">${esc(custName(i.customerId))} · ${contactLinks(i.customerId, `Rata leasingowa — ${i.number}`, `przypominamy o płatności raty nr ${i.n} w kwocie ${money(i.amount)} do umowy ${i.number}, z terminem ${fmtDate(i.dueDate)}.`)}</div>` },
+    { h: 'Umowa', f: (i) => `${esc(i.number)} · rata ${i.n}<div class="muted">${esc(custName(i.customerId))} · ${contactLinks(i.customerId, `Rata leasingowa - ${i.number}`, `przypominamy o płatności raty nr ${i.n} w kwocie ${money(i.amount)} do umowy ${i.number}, z terminem ${fmtDate(i.dueDate)}.`)}</div>` },
     { h: 'Kwota', cls: 'num', f: (i) => money(i.amount) },
     { h: '', cls: 'actions', f: (i) => `<button class="small" data-pay="${i.leaseId}:${i.n}">Opłacona</button>` },
   ], d.unpaidInstallments, 'Brak rat do zapłaty')}</div>
@@ -368,7 +368,7 @@ views.kalendarz = () => {
       const hit = rs.find(({ range }) => d >= range[0] && d < range[1]);
       const cls = ['c', d === t ? 'today' : ''];
       let title = '';
-      if (hit) { cls.push('busy-' + (hit.r.status === 'reserved' ? 'reserved' : hit.r.status)); title = `${hit.r.number} · ${custName(hit.r.customerId)} (${fmtDate(hit.r.startDate)} – ${fmtDate(hit.r.plannedReturn)})`; }
+      if (hit) { cls.push('busy-' + (hit.r.status === 'reserved' ? 'reserved' : hit.r.status)); title = `${hit.r.number} · ${custName(hit.r.customerId)} (${fmtDate(hit.r.startDate)} - ${fmtDate(hit.r.plannedReturn)})`; }
       else if (lease) { cls.push('leased'); title = `Leasing ${lease.number}`; }
       else if (a.status === 'service' && d === t) { cls.push('service'); title = 'Serwis'; }
       return `<td class="${cls.join(' ')}" title="${esc(title)}" ${hit ? `data-rental="${hit.r.id}"` : ''}></td>`;
@@ -399,7 +399,7 @@ views.leasing = () => {
     { h: 'Wartość', cls: 'num', f: (l) => money(l.value) },
     { h: 'Rata', cls: 'num', f: (l) => money(l.installment) },
     { h: 'Spłacono', f: (l) => { const p = l.installments.filter((i) => i.paidDate).length; return `${p} / ${l.months}<div class="progress"><span style="width:${(p / l.months) * 100}%"></span></div>`; } },
-    { h: 'Zaległe', f: (l) => { const n = l.status === 'active' ? l.installments.filter((i) => !i.paidDate && i.dueDate < t).length : 0; return n ? `<span class="pill bad">${n}</span>` : '—'; } },
+    { h: 'Zaległe', f: (l) => { const n = l.status === 'active' ? l.installments.filter((i) => !i.paidDate && i.dueDate < t).length : 0; return n ? `<span class="pill bad">${n}</span>` : '-'; } },
     { h: 'Status', f: (l) => pill(LEASE_STATUS, l.status) },
     { h: '', cls: 'actions', f: (l) => `<button class="small primary" data-lease="${l.id}">Harmonogram</button>` },
   ];
@@ -417,13 +417,13 @@ views.sprzet = () => {
     { h: 'Nr seryjny / rej.', f: (a) => esc(a.serial) },
     { h: 'Stawka/dzień', cls: 'num', f: (a) => money(a.dailyRate) },
     { h: 'Wartość', cls: 'num', f: (a) => money(a.value) },
-    { h: 'Przegląd', f: (a) => (a.inspectionDate ? `${fmtDate(a.inspectionDate)}${a.inspectionDate < t ? ' <span class="pill bad">po terminie</span>' : ''}` : '—') },
+    { h: 'Przegląd', f: (a) => (a.inspectionDate ? `${fmtDate(a.inspectionDate)}${a.inspectionDate < t ? ' <span class="pill bad">po terminie</span>' : ''}` : '-') },
     { h: 'Status', f: (a) => pill(ASSET_STATUS, a.status) },
     { h: 'Gdzie jest / najbliższa rezerwacja', f: (a) => {
       const r = S.rentals.find((x) => isOut(x) && x.items.some((i) => i.assetId === a.id));
       const l = S.leases.find((x) => x.assetId === a.id && x.status === 'active');
       const res = S.rentals.filter((x) => x.status === 'reserved' && x.items.some((i) => i.assetId === a.id)).sort((x, y) => x.startDate.localeCompare(y.startDate))[0];
-      return esc(r ? `${custName(r.customerId)} (do ${fmtDate(r.plannedReturn)})` : l ? `${custName(l.customerId)} (${l.number})` : '—')
+      return esc(r ? `${custName(r.customerId)} (do ${fmtDate(r.plannedReturn)})` : l ? `${custName(l.customerId)} (${l.number})` : '-')
         + (res ? `<div class="muted">rez. od ${fmtDate(res.startDate)}</div>` : '');
     } },
     { h: '', cls: 'actions', f: (a) => `${a.status === 'available' ? `<button class="small primary" data-rent-asset="${a.id}">Wypożycz</button>` : ''}<button class="small" data-asset="${a.id}">Historia</button><button class="small" data-edit-asset="${a.id}">Edytuj</button><button class="small danger admin-only" data-del-asset="${a.id}">Usuń</button>` },
@@ -431,7 +431,7 @@ views.sprzet = () => {
   setHeader('Sprzęt', [['+ Dodaj sprzęt', 'primary', () => editAsset()], ['Eksport CSV', '', () => exportCsv('sprzet', cols, rows)]]);
   $('#view').innerHTML = `<div class="toolbar"><input type="search" placeholder="Szukaj: nazwa, kategoria, nr…" value="${esc(ui.assetQ)}" data-q="assetQ">
     <select data-q="assetStatus">${[['', 'Wszystkie statusy'], ...Object.entries(ASSET_STATUS).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<option value="${k}" ${ui.assetStatus === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    ${table(cols, rows, 'Brak sprzętu — dodaj pierwszą pozycję')}`;
+    ${table(cols, rows, 'Brak sprzętu - dodaj pierwszą pozycję')}`;
 };
 
 views.klienci = () => {
@@ -503,7 +503,7 @@ views.dziennik = async () => {
   $('#view').innerHTML = `<div class="toolbar"><input type="search" placeholder="Szukaj: użytkownik, akcja, numer…" value="${esc(ui.auditQ)}" data-q="auditQ" data-lazy="1"></div>
     ${table([
       { h: 'Kiedy', f: (a) => fmtDateTime(a.ts) },
-      { h: 'Kto', f: (a) => esc(a.user_name || '—') },
+      { h: 'Kto', f: (a) => esc(a.user_name || '-') },
       { h: 'Akcja', f: (a) => (a.action === 'Nieudane logowanie' ? `<span class="pill bad">${esc(a.action)}</span>` : esc(a.action)) },
       { h: 'Szczegóły', f: (a) => esc(a.details || '') },
       { h: 'IP', f: (a) => `<span class="muted">${esc(a.ip || '')}</span>` },
@@ -545,12 +545,12 @@ views.ustawienia = () => {
 };
 
 // ================= Formularze: wypożyczenia =================
-const customerOptions = () => [['', '— wybierz klienta —'], ...S.customers.filter((c) => !c.blocked).sort((a, b) => a.name.localeCompare(b.name, 'pl')).map((c) => [c.id, c.name + (c.taxId ? ` (${c.taxId})` : '')])];
+const customerOptions = () => [['', '- wybierz klienta -'], ...S.customers.filter((c) => !c.blocked).sort((a, b) => a.name.localeCompare(b.name, 'pl')).map((c) => [c.id, c.name + (c.taxId ? ` (${c.taxId})` : '')])];
 function assetOptions(reservation, selected, exclude = []) {
   const ok = S.assets.filter((a) => ((reservation ? !['leased', 'sold'].includes(a.status) : a.status === 'available') && !exclude.includes(a.id)) || a.id === selected)
     .sort((a, b) => a.name.localeCompare(b.name, 'pl'));
   const nextRes = (id) => S.rentals.filter((r) => r.status === 'reserved' && r.items.some((i) => i.assetId === id)).map((r) => r.startDate).sort()[0];
-  return [['', '— wybierz sprzęt —'], ...ok.map((a) => { const nr = nextRes(a.id); return [a.id, `${a.name}${a.serial ? ' · ' + a.serial : ''} — ${money(a.dailyRate)}/dzień${a.status !== 'available' ? ' (teraz: ' + ASSET_STATUS[a.status][0].toLowerCase() + ')' : ''}${nr ? ' — zarezerwowany od ' + fmtDate(nr) : ''}`]; })];
+  return [['', '- wybierz sprzęt -'], ...ok.map((a) => { const nr = nextRes(a.id); return [a.id, `${a.name}${a.serial ? ' · ' + a.serial : ''} - ${money(a.dailyRate)}/dzień${a.status !== 'available' ? ' (teraz: ' + ASSET_STATUS[a.status][0].toLowerCase() + ')' : ''}${nr ? ' - zarezerwowany od ' + fmtDate(nr) : ''}`]; })];
 }
 
 function newRental({ reservation = false, assetId = '' } = {}) {
@@ -607,7 +607,7 @@ function newRental({ reservation = false, assetId = '' } = {}) {
     const rate = rows.reduce((s, r) => s + r.rate, 0);
     const days = Math.max(1, daysBetween(f.startDate, f.plannedReturn));
     const disc = days * rate * (Number(f.discountPct) || 0) / 100;
-    const warn = !res && f.startDate > t ? '<div style="color:var(--bad)">Data wydania jest w przyszłości — zaznacz „Rezerwacja”.</div>' : '';
+    const warn = !res && f.startDate > t ? '<div style="color:var(--bad)">Data wydania jest w przyszłości - zaznacz „Rezerwacja”.</div>' : '';
     $('#calc').innerHTML = `${warn}<div><span>Okres</span><span>${days} dni × ${money(rate)}/dzień</span></div>${disc ? `<div><span>Rabat ${f.discountPct}%</span><span>− ${money(disc)}</span></div>` : ''}<div class="total"><span>Szacowana należność</span><span>${money(days * rate - disc)}</span></div>`;
   }
   renderItems(); recalc();
@@ -616,7 +616,7 @@ function newRental({ reservation = false, assetId = '' } = {}) {
 function issueRental(id) {
   const r = byId('rentals', id);
   openModal({
-    title: `Wydanie sprzętu — ${r.number}`,
+    title: `Wydanie sprzętu - ${r.number}`,
     body: `<dl class="kv"><dt>Klient</dt><dd>${esc(custName(r.customerId))}</dd><dt>Sprzęt</dt><dd>${esc(itemsText(r))}</dd><dt>Termin zwrotu</dt><dd>${fmtDate(r.plannedReturn)}</dd></dl>
       <div class="form">${field('Data wydania', input('startDate', today(), `type="date" required max="${today()}"`))}${field('Pobrana kaucja (zł)', input('deposit', r.deposit, 'type="number" min="0" step="0.01"'))}</div>`,
     buttons: [{ label: 'Wydaj sprzęt', cls: 'primary', onClick: async (f) => { if (await act(() => api(`rentals/${id}/issue`, 'POST', f), 'Sprzęt wydany')) closeModal(); } }],
@@ -626,13 +626,13 @@ function issueRental(id) {
 function returnRental(id) {
   const r = byId('rentals', id);
   openModal({
-    title: `Przyjęcie zwrotu — ${r.number}`,
+    title: `Przyjęcie zwrotu - ${r.number}`,
     body: `<dl class="kv"><dt>Klient</dt><dd>${esc(custName(r.customerId))}</dd>
       <dt>Wydano / plan</dt><dd>${fmtDate(r.startDate)} → ${fmtDate(r.plannedReturn)}</dd></dl>
       <div class="form">
       ${field('Data zwrotu *', input('returnDate', today(), `type="date" required min="${r.startDate}" max="${today()}"`))}
       <div><label>&nbsp;</label><label class="check"><input type="checkbox" name="waiveLateFee"> Anuluj dopłatę za spóźnienie</label></div>
-      ${field('Stan sprzętu — zaznacz uszkodzone (trafią do serwisu)', r.items.map((i) => `<label class="check"><input type="checkbox" name="dmg:${i.assetId}"> ${esc(byId('assets', i.assetId)?.name || i.name)}</label>`).join(''), true)}
+      ${field('Stan sprzętu - zaznacz uszkodzone (trafią do serwisu)', r.items.map((i) => `<label class="check"><input type="checkbox" name="dmg:${i.assetId}"> ${esc(byId('assets', i.assetId)?.name || i.name)}</label>`).join(''), true)}
       ${field('Opłata za uszkodzenia / braki (zł)', input('damageFee', '0', 'type="number" min="0" step="0.01"'))}
       ${field('Uwagi do zwrotu', textarea('returnNotes', '', 'placeholder="np. brak akcesoriów, zarysowania…"'), true)}
       <div class="full summary" id="calc"></div></div>`,
@@ -644,7 +644,7 @@ function returnRental(id) {
       const s = total - r.deposit;
       $('#calc').innerHTML = `<div><span>Wynajem: ${c.days} dni × ${money(c.rate)}</span><span>${money(c.gross)}</span></div>
         ${c.discount ? `<div><span>Rabat ${r.discountPct}%</span><span>− ${money(c.discount)}</span></div>` : ''}
-        <div><span>Dopłata za spóźnienie (${c.lateDays} dni)${f.waiveLateFee ? ' — anulowana' : ''}</span><span>${money(late)}</span></div>
+        <div><span>Dopłata za spóźnienie (${c.lateDays} dni)${f.waiveLateFee ? ' - anulowana' : ''}</span><span>${money(late)}</span></div>
         <div><span>Uszkodzenia</span><span>${money(f.damageFee)}</span></div>
         <div class="total"><span>Razem należność</span><span>${money(total)}</span></div>
         <div><span>Pobrana kaucja</span><span>− ${money(r.deposit)}</span></div>
@@ -663,7 +663,7 @@ function settleRental(id, afterReturn = false) {
   if (!r) return;
   const s = r.total - r.deposit;
   openModal({
-    title: `Rozliczenie — ${r.number}`,
+    title: `Rozliczenie - ${r.number}`,
     body: `${afterReturn ? '<p><span class="pill ok">Zwrot przyjęty.</span> Czy rozliczenie z klientem zostało już wykonane?</p>' : ''}
       <div class="summary"><div><span>Należność</span><span>${money(r.total)}</span></div><div><span>Kaucja</span><span>− ${money(r.deposit)}</span></div>
       <div class="total"><span>${s > 0 ? 'Klient dopłaca' : 'Zwrot dla klienta'}</span><span>${money(Math.abs(s))}</span></div></div>
@@ -679,7 +679,7 @@ function extendRental(id) {
   const r = byId('rentals', id);
   const base = r.plannedReturn > today() ? r.plannedReturn : today();
   openModal({
-    title: `Zmiana terminu zwrotu — ${r.number}`,
+    title: `Zmiana terminu zwrotu - ${r.number}`,
     body: `<p>Obecny termin zwrotu: <strong>${fmtDate(r.plannedReturn)}</strong></p><div class="form">${field('Nowy termin zwrotu *', input('plannedReturn', addDays(base, 7), `type="date" required min="${r.startDate}"`))}</div>
       <p class="muted">System sprawdzi, czy sprzęt nie jest zarezerwowany przez kogoś innego w nowym terminie.</p>`,
     buttons: [{ label: 'Zapisz termin', cls: 'primary', onClick: async (f) => { if (await act(() => api(`rentals/${id}/extend`, 'POST', f), 'Zmieniono termin')) closeModal(); } }],
@@ -704,15 +704,15 @@ function rentalDetails(id) {
       <dt>Okres</dt><dd>${fmtDate(r.startDate)} → ${fmtDate(r.plannedReturn)} (plan)</dd>
       <dt>Kaucja</dt><dd>${money(r.deposit)}</dd>
       ${r.discountPct ? `<dt>Rabat</dt><dd>${r.discountPct}%</dd>` : ''}
-      <dt>Utworzył(a)</dt><dd>${esc(r.createdBy || '—')} · ${fmtDateTime(r.createdAt)}</dd>
+      <dt>Utworzył(a)</dt><dd>${esc(r.createdBy || '-')} · ${fmtDateTime(r.createdAt)}</dd>
       ${r.status === 'returned' ? `<dt>Zwrócono</dt><dd>${fmtDate(r.returnDate)} (${r.days ?? ''} dni)</dd>
         <dt>Wynajem</dt><dd>${money(r.baseAmount)}</dd><dt>Spóźnienie</dt><dd>${money(r.lateFee)}</dd><dt>Uszkodzenia</dt><dd>${money(r.damageFee)}</dd>
         <dt>Razem</dt><dd><strong>${money(r.total)}</strong></dd><dt>Rozliczenie</dt><dd>${settlementText(r)} ${r.paid ? `<span class="pill ok">rozliczone ${fmtDate(r.paidDate)}, ${PAY_METHOD[r.paidMethod] || ''}</span>` : '<span class="pill warn">nierozliczone</span>'}</dd>
-        <dt>Uwagi do zwrotu</dt><dd>${esc(r.returnNotes) || '—'}</dd>`
+        <dt>Uwagi do zwrotu</dt><dd>${esc(r.returnNotes) || '-'}</dd>`
         : live ? `<dt>Należność na dziś</dt><dd>${money(live.base + live.lateFee)} <span class="muted">(${live.days} dni${live.lateDays ? `, ${live.lateDays} po terminie` : ''})</span></dd>` : ''}
       ${r.status === 'cancelled' ? `<dt>Anulowano</dt><dd>${fmtDateTime(r.cancelledAt)}</dd>` : ''}
     </dl>
-    ${table([{ h: 'Sprzęt', f: (i) => esc(byId('assets', i.assetId)?.name || i.name) }, { h: 'Nr', f: (i) => esc(byId('assets', i.assetId)?.serial || '') }, { h: 'Stawka/dzień', cls: 'num', f: (i) => money(i.dailyRate) }, { h: 'Stan przy zwrocie', f: (i) => (i.condition === 'damaged' ? '<span class="pill warn">uszkodzony</span>' : i.condition === 'ok' ? '<span class="pill ok">OK</span>' : '—') }], r.items)}
+    ${table([{ h: 'Sprzęt', f: (i) => esc(byId('assets', i.assetId)?.name || i.name) }, { h: 'Nr', f: (i) => esc(byId('assets', i.assetId)?.serial || '') }, { h: 'Stawka/dzień', cls: 'num', f: (i) => money(i.dailyRate) }, { h: 'Stan przy zwrocie', f: (i) => (i.condition === 'damaged' ? '<span class="pill warn">uszkodzony</span>' : i.condition === 'ok' ? '<span class="pill ok">OK</span>' : '-') }], r.items)}
     <div style="margin-top:12px">${field('Uwagi', textarea('notes', r.notes))}</div>`,
     buttons,
   });
@@ -740,7 +740,7 @@ function printRental(r) {
   const ret = r.status === 'returned';
   printDoc(r.number, `<h1>${ret ? 'Protokół zwrotu sprzętu' : r.status === 'reserved' ? 'Potwierdzenie rezerwacji' : 'Protokół wydania sprzętu'} nr ${esc(r.number)}</h1>
     <table><tr><td style="width:180px">Klient</td><td><b>${esc(c?.name)}</b><br>${esc(c?.address)}<br>${c?.taxId ? (c.type === 'company' ? 'NIP: ' : 'PESEL: ') + esc(c.taxId) : ''}${c?.idDocument ? ' · dokument: ' + esc(c.idDocument) : ''}<br>${esc(c?.phone)}</td></tr>
-    <tr><td>Okres</td><td>${fmtDate(r.startDate)} – ${fmtDate(r.plannedReturn)} (planowany zwrot)</td></tr>
+    <tr><td>Okres</td><td>${fmtDate(r.startDate)} - ${fmtDate(r.plannedReturn)} (planowany zwrot)</td></tr>
     <tr><td>Kaucja</td><td>${money(r.deposit)}</td></tr>${r.discountPct ? `<tr><td>Rabat</td><td>${r.discountPct}%</td></tr>` : ''}</table>
     <table><tr><th>Sprzęt</th><th>Nr seryjny</th><th class="r">Stawka/dzień</th>${ret ? '<th>Stan</th>' : ''}</tr>
     ${r.items.map((i) => { const a = byId('assets', i.assetId); return `<tr><td>${esc(a?.name || i.name)}</td><td>${esc(a?.serial || '')}</td><td class="r">${money(i.dailyRate)}</td>${ret ? `<td>${i.condition === 'damaged' ? 'uszkodzony' : 'sprawny'}</td>` : ''}</tr>`; }).join('')}</table>
@@ -754,7 +754,7 @@ function printRental(r) {
 }
 function printLease(l) {
   const c = byId('customers', l.customerId); const a = byId('assets', l.assetId);
-  printDoc(l.number, `<h1>Harmonogram spłat — umowa leasingu ${esc(l.number)}</h1>
+  printDoc(l.number, `<h1>Harmonogram spłat - umowa leasingu ${esc(l.number)}</h1>
     <table><tr><td style="width:200px">Leasingobiorca</td><td><b>${esc(c?.name)}</b><br>${esc(c?.address)}<br>${c?.taxId ? 'NIP/PESEL: ' + esc(c.taxId) : ''}</td></tr>
     <tr><td>Przedmiot</td><td>${esc(a?.name || l.assetName)} ${a?.serial ? '(' + esc(a.serial) + ')' : ''}</td></tr>
     <tr><td>Wartość / wpłata własna</td><td>${money(l.value)} / ${money(l.initialPayment)}</td></tr>
@@ -774,7 +774,7 @@ function newLease({ calcOnly = false } = {}) {
     title: calcOnly ? 'Kalkulator leasingu' : 'Nowa umowa leasingu', wide: true,
     body: `<div class="form">
       ${calcOnly ? '' : field('Leasingobiorca *', select('customerId', customerOptions(), '', 'required'))}
-      ${calcOnly ? '' : field('Przedmiot leasingu *', select('assetId', [['', '— wybierz —'], ...S.assets.filter((a) => a.status === 'available').map((a) => [a.id, `${a.name} — ${money(a.value)}`])], '', 'required'))}
+      ${calcOnly ? '' : field('Przedmiot leasingu *', select('assetId', [['', '- wybierz -'], ...S.assets.filter((a) => a.status === 'available').map((a) => [a.id, `${a.name} - ${money(a.value)}`])], '', 'required'))}
       ${field('Wartość przedmiotu (zł) *', input('value', '', 'type="number" min="1" step="0.01" required'))}
       ${field('Data rozpoczęcia *', input('startDate', today(), 'type="date" required'))}
       ${field('Okres (miesiące) *', input('months', '36', 'type="number" min="1" max="120" step="1" required'))}
@@ -818,13 +818,13 @@ function leaseDetails(id) {
   openModal({
     title: `Umowa ${l.number}`, wide: true,
     body: `<dl class="kv">
-      <dt>Status</dt><dd>${pill(LEASE_STATUS, l.status)} ${l.endType ? `— ${END_TYPE[l.endType]} ${fmtDate(l.endDate)}` : ''}</dd>
+      <dt>Status</dt><dd>${pill(LEASE_STATUS, l.status)} ${l.endType ? `- ${END_TYPE[l.endType]} ${fmtDate(l.endDate)}` : ''}</dd>
       <dt>Leasingobiorca</dt><dd>${esc(custName(l.customerId))} <span class="muted">${contactLinks(l.customerId, `Umowa leasingu ${l.number}`, `w nawiązaniu do umowy leasingu ${l.number}:`)}</span></dd>
       <dt>Przedmiot</dt><dd>${esc(byId('assets', l.assetId)?.name || l.assetName)}</dd>
       <dt>Wartość / wpłata</dt><dd>${money(l.value)} / ${money(l.initialPayment)}</dd>
       <dt>Okres / oprocentowanie</dt><dd>${l.months} mies. / ${l.interestRate}% rocznie</dd>
       <dt>Rata</dt><dd><strong>${money(l.installment)}</strong></dd><dt>Wykup</dt><dd>${money(l.buyoutValue)} (${l.buyoutPct}%)</dd>
-      <dt>Spłacono</dt><dd>${paid.length} z ${l.months} rat — ${money(paid.reduce((s, i) => s + i.amount, 0))}, pozostało ${money(l.installments.filter((i) => !i.paidDate).reduce((s, i) => s + i.amount, 0))}</dd>
+      <dt>Spłacono</dt><dd>${paid.length} z ${l.months} rat - ${money(paid.reduce((s, i) => s + i.amount, 0))}, pozostało ${money(l.installments.filter((i) => !i.paidDate).reduce((s, i) => s + i.amount, 0))}</dd>
       ${l.notes ? `<dt>Uwagi</dt><dd>${esc(l.notes)}</dd>` : ''}${l.endNotes ? `<dt>Uwagi do zakończenia</dt><dd>${esc(l.endNotes)}</dd>` : ''}</dl>
       <div class="table-wrap"><table><thead><tr><th>Nr</th><th>Termin</th><th class="num">Kwota</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
     buttons,
@@ -871,12 +871,12 @@ function assetHistory(id) {
   const revenue = rentals.filter((r) => r.status === 'returned').reduce((s, r) => { const it = r.items.find((i) => i.assetId === id); const rs = rateSum(r); return s + (rs ? r.baseAmount * it.dailyRate / rs : 0); }, 0);
   openModal({
     title: a.name, wide: true,
-    body: `<dl class="kv"><dt>Status</dt><dd>${pill(ASSET_STATUS, a.status)}</dd><dt>Nr</dt><dd>${esc(a.serial || '—')}</dd><dt>Przychód z wynajmu</dt><dd>${money(revenue)}</dd>
+    body: `<dl class="kv"><dt>Status</dt><dd>${pill(ASSET_STATUS, a.status)}</dd><dt>Nr</dt><dd>${esc(a.serial || '-')}</dd><dt>Przychód z wynajmu</dt><dd>${money(revenue)}</dd>
       ${a.notes ? `<dt>Uwagi</dt><dd style="white-space:pre-line">${esc(a.notes)}</dd>` : ''}</dl>
       <h3>Wypożyczenia i rezerwacje</h3>${table([
         { h: 'Numer', f: (r) => esc(r.number) }, { h: 'Klient', f: (r) => esc(custName(r.customerId)) },
-        { h: 'Okres', f: (r) => `${fmtDate(r.startDate)} – ${fmtDate(r.returnDate || r.plannedReturn)}` },
-        { h: 'Stan przy zwrocie', f: (r) => { const it = r.items.find((i) => i.assetId === id); return it.condition === 'damaged' ? '<span class="pill warn">uszkodzony</span>' : it.condition === 'ok' ? 'OK' : '—'; } },
+        { h: 'Okres', f: (r) => `${fmtDate(r.startDate)} - ${fmtDate(r.returnDate || r.plannedReturn)}` },
+        { h: 'Stan przy zwrocie', f: (r) => { const it = r.items.find((i) => i.assetId === id); return it.condition === 'damaged' ? '<span class="pill warn">uszkodzony</span>' : it.condition === 'ok' ? 'OK' : '-'; } },
         { h: 'Status', f: (r) => pill(RENTAL_STATUS, r.status) },
       ], rentals, 'Brak historii')}
       ${leases.length ? `<h3 style="margin-top:16px">Leasing</h3>${table([{ h: 'Numer', f: (l) => esc(l.number) }, { h: 'Klient', f: (l) => esc(custName(l.customerId)) }, { h: 'Status', f: (l) => pill(LEASE_STATUS, l.status) }], leases)}` : ''}`,
@@ -911,14 +911,14 @@ function customerHistory(id) {
   openModal({
     title: c.name, wide: true,
     body: `${c.blocked ? `<div class="note">Klient zablokowany${c.blockReason ? ': ' + esc(c.blockReason) : ''}</div>` : ''}
-      <dl class="kv"><dt>Kontakt</dt><dd>${esc([c.phone, c.email].filter(Boolean).join(' · ') || '—')}</dd><dt>Adres</dt><dd>${esc(c.address || '—')}</dd>
-      <dt>${c.type === 'company' ? 'NIP' : 'PESEL'}</dt><dd>${esc(c.taxId || '—')}</dd><dt>Dokument</dt><dd>${esc(c.idDocument || '—')}</dd>
+      <dl class="kv"><dt>Kontakt</dt><dd>${esc([c.phone, c.email].filter(Boolean).join(' · ') || '-')}</dd><dt>Adres</dt><dd>${esc(c.address || '-')}</dd>
+      <dt>${c.type === 'company' ? 'NIP' : 'PESEL'}</dt><dd>${esc(c.taxId || '-')}</dd><dt>Dokument</dt><dd>${esc(c.idDocument || '-')}</dd>
       <dt>Obrót z wypożyczeń</dt><dd>${money(total)}</dd>${unsettled ? `<dt>Nierozliczone dopłaty</dt><dd style="color:var(--bad)">${money(unsettled)}</dd>` : ''}
       ${c.notes ? `<dt>Uwagi</dt><dd>${esc(c.notes)}</dd>` : ''}</dl>
       <h3>Wypożyczenia</h3>${table([
         { h: 'Numer', f: (r) => esc(r.number) }, { h: 'Sprzęt', f: (r) => esc(itemsText(r)) },
-        { h: 'Okres', f: (r) => `${fmtDate(r.startDate)} – ${fmtDate(r.returnDate || r.plannedReturn)}` },
-        { h: 'Kwota', cls: 'num', f: (r) => (r.status === 'returned' ? money(r.total) : '—') }, { h: 'Status', f: (r) => pill(RENTAL_STATUS, r.status) },
+        { h: 'Okres', f: (r) => `${fmtDate(r.startDate)} - ${fmtDate(r.returnDate || r.plannedReturn)}` },
+        { h: 'Kwota', cls: 'num', f: (r) => (r.status === 'returned' ? money(r.total) : '-') }, { h: 'Status', f: (r) => pill(RENTAL_STATUS, r.status) },
         { h: '', cls: 'actions', f: (r) => `<button class="small" data-rental="${r.id}">Szczegóły</button>` },
       ], rentals, 'Brak wypożyczeń')}
       <h3 style="margin-top:16px">Leasing</h3>${table([
@@ -949,7 +949,7 @@ function tabs(key, items) {
 }
 function setHeader(title, actions) {
   $('#title').textContent = title;
-  document.title = title + ' — Leasing i Wypożyczalnia';
+  document.title = title + ' - Leasing i Wypożyczalnia';
   const box = $('#actions'); box.innerHTML = '';
   actions.forEach(([label, cls, fn]) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = fn; box.appendChild(b); });
 }
