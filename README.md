@@ -43,7 +43,14 @@ Baza to `data/leasing.sqlite`, a codzienne kopie z 30 dni są w `data/backup/`. 
 
 ## Hosting
 
-Potrzebny jest serwer VPS z Dockerem i domeną. Certyfikat HTTPS pobiera się sam.
+| | Gdzie | Baza | Co trzeba zrobić |
+| --- | --- | --- | --- |
+| **Teraz** | Na komputerze | SQLite | `npm start` |
+| **Może być** | Własny serwer (VPS) | SQLite | Docker, domena i HTTPS (Caddy) |
+| **Może być** | Render, Railway, Fly.io | SQLite | podłączyć repozytorium i płatny trwały dysk |
+| **Później** | Kilka serwerów | PostgreSQL, np. Neon lub Supabase | zmiany w kodzie zapytań do bazy |
+
+Uruchomienie na serwerze (certyfikat HTTPS pobiera się sam):
 
 ```bash
 nano Caddyfile          # wpisz swoją domenę

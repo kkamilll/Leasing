@@ -1,14 +1,15 @@
 # TODO
 
-## Hosting
+## Funkcje
 
-- [ ] Wdrożyć według [docs/hosting.md](docs/hosting.md) i sprawdzić na żywo
-- [ ] Zapisywać kopie poza serwerem i raz sprawdzić odtworzenie
+- [ ] Częściowy zwrot, gdy część sprzętu wraca wcześniej
+- [ ] Automatyczne przypomnienia e-mail lub SMS (teraz: gotowa wiadomość jednym kliknięciem)
+- [ ] Faktury VAT i KSeF przez program księgowy
+- [ ] Kod QR na sprzęcie, otwierający jego kartę
 
-## Pomysły
+## Do poprawy
 
-- [ ] Faktury VAT / integracja z KSeF lub programem księgowym.
-- [ ] Automatyczna wysyłka e-mail/SMS z przypomnieniami (teraz: gotowa wiadomość jednym kliknięciem).
-- [ ] Częściowy zwrot (część sprzętu z wypożyczenia wraca wcześniej).
-- [ ] Zdjęcia sprzętu i skany dokumentów.
-- [ ] Podpis elektroniczny protokołów.
+- [ ] Logowanie dwuetapowe dla administratora
+- [ ] Uruchamianie testów na GitHub Actions
+
+Hosting i baza danych: [README](README.md#hosting).
