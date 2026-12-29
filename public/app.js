@@ -30,7 +30,10 @@ function toast(msg, error = false) {
 }
 
 // ================= Stan =================
-let S = { customers: [], assets: [], rentals: [], leases: [], users: [], settings: { company: {} }, user: null };
+const emptyState = () => ({ customers: [], assets: [], rentals: [], leases: [], settings: { company: {} }, user: null });
+let S = emptyState();
+let users = []; // lista kont, tylko dla administratora
+let renderSeq = 0;
 const ui = { rentTab: 'out', rentQ: '', assetQ: '', assetStatus: '', custQ: '', leaseTab: 'active', leaseQ: '', retTab: 'pending', resQ: '', year: today().slice(0, 4), calStart: today(), calDays: 31, auditQ: '' };
 const byId = (col, id) => S[col].find((x) => x.id === id);
 const custName = (id) => byId('customers', id)?.name || '(usunięty klient)';
@@ -65,6 +68,9 @@ const pill = (map, k) => `<span class="pill ${map[k]?.[1] || 'gray'}">${esc(map[
 
 // ================= Logowanie =================
 function showAuth(message = '') {
+  // po wylogowaniu dane klientów nie mogą zostać na stronie
+  S = emptyState(); users = []; renderSeq++;
+  $('#view').innerHTML = ''; $('#actions').innerHTML = '';
   document.body.classList.remove('loading');
   document.body.classList.add('auth-mode');
   if (modal.open) modal.close();
@@ -108,7 +114,7 @@ async function startApp() {
   document.body.classList.remove('auth-mode', 'loading');
   await render();
 }
-$('#btn-logout').onclick = async () => { try { await api('logout', 'POST', {}); } catch { /* ignore */ } S.user = null; location.hash = ''; showAuth(); };
+$('#btn-logout').onclick = async () => { try { await api('logout', 'POST', {}); } catch { /* ignore */ } showAuth(); location.hash = ''; };
 $('#btn-password').onclick = () => openModal({
   title: 'Zmiana hasła',
   body: `<div class="form">${field('Obecne hasło', '<input type="password" name="current" required autocomplete="current-password">', true)}
@@ -229,8 +235,10 @@ const rentalReminder = (r) => contactLinks(r.customerId, `Przypomnienie o zwroci
 const views = {};
 let route = 'pulpit';
 
-views.pulpit = async () => {
+// Widok pobierający dane sprawdza po odpowiedzi `stale()`: użytkownik mógł już przejść gdzie indziej.
+views.pulpit = async (stale) => {
   const d = await api('dashboard');
+  if (stale()) return;
   setHeader('Pulpit', [['+ Wypożyczenie', 'primary', () => newRental()], ['+ Rezerwacja', '', () => newRental({ reservation: true })], ['+ Umowa leasingu', '', () => newLease()]]);
   const c = d.counts;
   const t = today();
@@ -449,8 +457,9 @@ views.klienci = () => {
   $('#view').innerHTML = `<div class="toolbar"><input type="search" placeholder="Szukaj: nazwa, NIP, telefon, dokument…" value="${esc(ui.custQ)}" data-q="custQ"></div>${table(cols, rows, 'Brak klientów')}`;
 };
 
-views.raporty = async () => {
+views.raporty = async (stale) => {
   const d = await api('reports?year=' + encodeURIComponent(ui.year));
+  if (stale()) return;
   const monthCols = [
     { h: 'Miesiąc', f: (m) => m.label || MONTHS[Number(m.month.slice(5)) - 1] },
     { h: 'Zwroty (szt.)', cls: 'num', f: (m) => m.rentalCount },
@@ -481,9 +490,11 @@ views.raporty = async () => {
     <div class="panel"><h3>Najlepsi klienci</h3>${table(custCols, d.customers, 'Brak danych za ten rok')}</div></div>`;
 };
 
-views.uzytkownicy = async () => {
-  if (!isAdmin()) return views.pulpit();
-  const users = await api('users');
+views.uzytkownicy = async (stale) => {
+  if (!isAdmin()) return views.pulpit(stale);
+  const list = await api('users');
+  if (stale()) return;
+  users = list;
   setHeader('Użytkownicy', [['+ Dodaj użytkownika', 'primary', () => editUser()]]);
   $('#view').innerHTML = table([
     { h: 'Imię i nazwisko', f: (u) => `<strong>${esc(u.name)}</strong>${u.id === S.user.id ? ' <span class="muted">(Ty)</span>' : ''}` },
@@ -493,12 +504,12 @@ views.uzytkownicy = async () => {
     { h: 'Ostatnie logowanie', f: (u) => fmtDateTime(u.lastLogin) },
     { h: '', cls: 'actions', f: (u) => `<button class="small" data-edit-user="${u.id}">Edytuj</button>` },
   ], users) + `<p class="muted">Pracownik może obsługiwać wypożyczenia, zwroty, leasing, sprzęt i klientów. Administrator dodatkowo usuwa rekordy, zarządza użytkownikami, ustawieniami i kopiami zapasowymi.</p>`;
-  window._users = users;
 };
 
-views.dziennik = async () => {
-  if (!isAdmin()) return views.pulpit();
+views.dziennik = async (stale) => {
+  if (!isAdmin()) return views.pulpit(stale);
   const rows = await api('audit?limit=300&q=' + encodeURIComponent(ui.auditQ));
+  if (stale()) return;
   setHeader('Dziennik zmian', []);
   $('#view').innerHTML = `<div class="toolbar"><input type="search" placeholder="Szukaj: użytkownik, akcja, numer…" value="${esc(ui.auditQ)}" data-q="auditQ" data-lazy="1"></div>
     ${table([
@@ -510,8 +521,8 @@ views.dziennik = async () => {
     ], rows, 'Brak wpisów')}<p class="muted">Pokazano do 300 najnowszych wpisów.</p>`;
 };
 
-views.ustawienia = () => {
-  if (!isAdmin()) return views.pulpit();
+views.ustawienia = (stale) => {
+  if (!isAdmin()) return views.pulpit(stale);
   setHeader('Ustawienia', []);
   const co = S.settings.company;
   $('#view').innerHTML = `<div class="panel"><h3>Dane firmy (na wydrukach i w przypomnieniach)</h3><div class="form" id="company-form" style="max-width:760px">
@@ -930,7 +941,7 @@ function customerHistory(id) {
 }
 
 function editUser(id) {
-  const u = id ? (window._users || []).find((x) => x.id === id) : { role: 'staff', active: true };
+  const u = id ? users.find((x) => x.id === id) : { role: 'staff', active: true };
   openModal({
     title: id ? `Użytkownik: ${u.login}` : 'Nowy użytkownik',
     body: `<div class="form">
@@ -954,15 +965,14 @@ function setHeader(title, actions) {
   actions.forEach(([label, cls, fn]) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = fn; box.appendChild(b); });
 }
 
-let renderSeq = 0;
 async function render() {
   if (!S.user) return;
   route = (location.hash.replace(/^#\/?/, '') || 'pulpit').split('/')[0];
-  if (!views[route]) route = 'pulpit';
+  if (!Object.hasOwn(views, route)) route = 'pulpit';
   $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === route));
   const focused = document.activeElement?.dataset?.q;
   const seq = ++renderSeq;
-  try { await views[route](); } catch (e) { if (!(e instanceof AuthError) && seq === renderSeq) $('#view').innerHTML = `<div class="panel">Błąd: ${esc(e.message)}</div>`; }
+  try { await views[route](() => seq !== renderSeq); } catch (e) { if (!(e instanceof AuthError) && seq === renderSeq) $('#view').innerHTML = `<div class="panel">Błąd: ${esc(e.message)}</div>`; }
   if (focused) { const el = $(`[data-q="${focused}"]`); if (el) { el.focus(); if (el.type === 'search') el.setSelectionRange(el.value.length, el.value.length); } }
 }
 

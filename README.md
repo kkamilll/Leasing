@@ -27,7 +27,7 @@ W Windows wystarczy dwuklik na `START.bat`. Przy pierwszym wejściu utwórz kont
 | Komenda | Opis |
 | --- | --- |
 | `npm run dev` | Uruchomienie z restartem po zmianach |
-| `npm test` | Testy API |
+| `npm test` | Testy API, logiki i bezpieczeństwa |
 
 ## Konfiguracja
 
@@ -38,6 +38,7 @@ W Windows wystarczy dwuklik na `START.bat`. Przy pierwszym wejściu utwórz kont
 | `DATA_DIR` | `./data` | Baza i kopie |
 | `TRUST_PROXY` | brak | `1` za reverse proxy |
 | `COOKIE_SECURE` | auto | `1` wymusza ciasteczko `Secure` |
+| `TZ` | systemowa | Strefa czasowa terminów (`Europe/Warsaw` w Dockerze) |
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` | brak | Pierwsze konto administratora, gdy baza jest pusta |
 | `ALLOW_REMOTE_SETUP` | brak | `1` pozwala założyć pierwsze konto z innego komputera |
 
@@ -56,14 +57,14 @@ Uruchomienie na serwerze (certyfikat HTTPS pobiera się sam):
 
 ```bash
 nano Caddyfile          # wpisz swoją domenę
-docker compose up -d
+docker compose up -d --build
 ```
 
-Nie wystawiaj aplikacji do internetu bez HTTPS. Krok po kroku (pierwsze konto, Render, kopie): [docs/hosting.md](docs/hosting.md).
+Nie wystawiaj aplikacji do internetu bez HTTPS. Krok po kroku (pierwsze konto, Render, kopie): [docs/hosting.md](docs/hosting.md). Plany: [TODO.md](TODO.md).
 
 ## Bezpieczeństwo
 
-Hasła haszowane scryptem, role Pracownik i Administrator, blokada po 5 błędnych logowaniach, sesje wygasające po 12 h bezczynności, ochrona CSRF i XSS, nagłówki CSP, zapis w transakcjach. Lokalnie serwer jest dostępny tylko z tego komputera.
+Hasła haszowane scryptem, role Pracownik i Administrator, blokada po 5 błędnych logowaniach, sesje wygasające po 12 h bezczynności, ochrona CSRF i XSS, nagłówki CSP, zapis w transakcjach. Importowane pliki są sprawdzane pole po polu, a eksport CSV jest zabezpieczony przed formułami. Lokalnie serwer jest dostępny tylko z tego komputera.
 
 ## Budowa
 
@@ -73,10 +74,8 @@ Node.js bez zewnętrznych bibliotek, wbudowane SQLite, interfejs w czystym JavaS
 server.js   serwer, trasy API, uprawnienia
 lib/        logika biznesowa, baza, logowanie
 public/     interfejs
-tests/      testy API
+tests/      testy API, logiki i bezpieczeństwa
 ```
-
-Plany rozwoju: [TODO.md](TODO.md).
 
 ## Autor
 

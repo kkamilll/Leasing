@@ -3,45 +3,17 @@
 // Uruchom: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { startServer, local } = require('./helpers');
 
-const PORT = 3900 + Math.floor(Math.random() * 90);
-const BASE = `http://127.0.0.1:${PORT}`;
-const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'leasing-test-'));
-let proc;
-
-const local = (off = 0) => { const d = new Date(Date.now() + off * 86400000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-
-function client() {
-  let cookie = '';
-  return async function call(method, p, body, extraHeaders = {}) {
-    const headers = { 'X-Requested-With': 'fetch', ...extraHeaders };
-    if (cookie) headers.Cookie = cookie;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(BASE + '/api/' + p, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-    const set = res.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
-    const data = await res.json().catch(() => null);
-    return { status: res.status, data, headers: res.headers };
-  };
-}
-const admin = client();
-const staff = client();
-const anon = client();
-
+let srv;
+let admin; let staff; let anon;
 before(async () => {
-  proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR, HOST: '127.0.0.1' }, stdio: 'pipe' });
-  let err = ''; proc.stderr.on('data', (d) => { err += d; });
-  for (let i = 0; i < 50; i++) {
-    try { const r = await fetch(BASE + '/api/health'); if (r.ok) return; } catch { /* czekamy */ }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('Serwer nie wystartował: ' + err);
+  srv = await startServer();
+  [admin, staff, anon] = [srv.client(), srv.client(), srv.client()];
 });
-after(() => { proc?.kill(); try { fs.rmSync(DATA_DIR, { recursive: true, force: true }); } catch { /* Windows może trzymać plik */ } });
+after(() => srv?.cleanup());
 
 const ids = {};
 
@@ -64,18 +36,18 @@ test('dostęp bez logowania jest zablokowany', async () => {
 });
 
 test('ochrona CSRF: brak nagłówka lub obce Origin = 403', async () => {
-  const noHeader = await fetch(BASE + '/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const noHeader = await fetch(srv.base + '/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(noHeader.status, 403);
   const evil = await admin('POST', 'customers', { name: 'X' }, { Origin: 'https://evil.example' });
   assert.equal(evil.status, 403);
 });
 
 test('nagłówki bezpieczeństwa na stronie', async () => {
-  const r = await fetch(BASE + '/');
+  const r = await fetch(srv.base + '/');
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
   assert.equal(r.headers.get('x-frame-options'), 'DENY');
-  const trav = await fetch(BASE + '/..%2f..%2fserver.js');
+  const trav = await fetch(srv.base + '/..%2f..%2fserver.js');
   assert.notEqual(await trav.text().then((t) => t.includes('require(')), true);
 });
 
@@ -93,7 +65,8 @@ test('użytkownicy: admin tworzy pracownika, pracownik nie ma uprawnień admina'
   assert.equal((await staff('GET', 'audit')).status, 403);
   const st = await staff('GET', 'state');
   assert.equal(st.status, 200);
-  assert.ok(st.data.users.every((x) => x.passwordHash === undefined));
+  assert.equal(st.data.users, undefined, 'lista kont jest tylko dla administratora');
+  assert.equal(st.data.user.passwordHash, undefined);
 });
 
 test('admin nie może zablokować samego siebie', async () => {
@@ -231,14 +204,14 @@ test('eksport i import danych (z kopią zapasową)', async () => {
   assert.equal(ex.data.users, undefined);
   const im = await admin('POST', 'import', ex.data);
   assert.equal(im.status, 200);
-  const backups = fs.readdirSync(path.join(DATA_DIR, 'backup'));
+  const backups = fs.readdirSync(path.join(srv.dataDir, 'backup'));
   assert.ok(backups.some((f) => f.includes('reczna')));
   const bad = await admin('POST', 'import', { foo: 1 });
   assert.equal(bad.status, 400);
 });
 
 test('zmiana hasła wylogowuje inne sesje', async () => {
-  const other = client();
+  const other = srv.client();
   assert.equal((await other('POST', 'login', { login: 'jan', password: 'Pracownik123' })).status, 200);
   const ch = await staff('POST', 'password', { current: 'Pracownik123', password: 'NoweHaslo456' });
   assert.equal(ch.status, 200);
@@ -247,7 +220,7 @@ test('zmiana hasła wylogowuje inne sesje', async () => {
 });
 
 test('blokada po wielu nieudanych logowaniach', async () => {
-  const c = client();
+  const c = srv.client();
   for (let i = 0; i < 5; i++) await c('POST', 'login', { login: 'szef', password: 'zle' + i });
   const r = await c('POST', 'login', { login: 'szef', password: 'TajneHaslo123' });
   assert.equal(r.status, 429);
@@ -265,10 +238,7 @@ test('błąd w trakcie operacji niczego nie zapisuje (rollback)', async () => {
 
 test('dane przetrwają restart serwera', async () => {
   const count = (await admin('GET', 'state')).data.rentals.length;
-  proc.kill();
-  await new Promise((r) => proc.on('exit', r));
-  proc = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT: String(PORT), DATA_DIR }, stdio: 'pipe' });
-  for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch { /* */ } await new Promise((r) => setTimeout(r, 100)); }
+  await srv.restart();
   const st = await admin('GET', 'state');
   assert.equal(st.status, 200, 'sesja powinna przetrwać restart');
   assert.equal(st.data.rentals.length, count);
