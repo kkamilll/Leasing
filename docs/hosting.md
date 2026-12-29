@@ -19,8 +19,8 @@ SQLite to jeden plik obsługiwany przez samą aplikację, więc nie trzeba insta
 2. Pobierz kod i przygotuj katalog na dane. Kontener działa jako użytkownik o numerze 1000:
 
 ```bash
-git clone https://github.com/kkamilll/Leasing.git
-cd Leasing
+git clone https://github.com/kkamilll/leasing.git
+cd leasing
 mkdir -p data
 sudo chown -R 1000:1000 data
 ```
