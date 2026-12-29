@@ -1,6 +1,10 @@
 # Leasing i Wypożyczalnia
 
+[![Testy](https://github.com/kkamilll/leasing/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/leasing/actions/workflows/ci.yml)
+
 Aplikacja dla wypożyczalni sprzętu i leasingu: wypożyczenia, rezerwacje, zwroty z kaucją, umowy z harmonogramem rat i raporty.
+
+**[Demo na żywo](https://kkamilll.github.io/leasing/)** - działa w przeglądarce, na fikcyjnych danych, bez logowania.
 
 ![Pulpit](docs/screenshot.png)
 
@@ -27,7 +31,8 @@ W Windows wystarczy dwuklik na `START.bat`. Przy pierwszym wejściu utwórz kont
 | Komenda | Opis |
 | --- | --- |
 | `npm run dev` | Uruchomienie z restartem po zmianach |
-| `npm test` | Testy API, logiki i bezpieczeństwa |
+| `npm test` | Testy API, logiki, bezpieczeństwa i demo |
+| `npm run build:demo` | Buduje demo do katalogu `dist/` |
 
 ## Konfiguracja
 
@@ -48,6 +53,7 @@ Baza to `data/leasing.sqlite`, a codzienne kopie z 30 dni są w `data/backup/`. 
 
 | | Gdzie | Baza | Co trzeba zrobić |
 | --- | --- | --- | --- |
+| **Teraz** | GitHub Pages (demo) | w przeglądarce, fikcyjne dane | nic, publikuje się po każdym `git push` |
 | **Teraz** | Na komputerze | SQLite | `npm start` |
 | **Może być** | Własny serwer (VPS) | SQLite | Docker, domena i HTTPS (Caddy) |
 | **Może być** | Render, Railway, Fly.io | SQLite | podłączyć repozytorium i płatny trwały dysk |
@@ -74,7 +80,9 @@ Node.js bez zewnętrznych bibliotek, wbudowane SQLite, interfejs w czystym JavaS
 server.js   serwer, trasy API, uprawnienia
 lib/        logika biznesowa, baza, logowanie
 public/     interfejs
-tests/      testy API, logiki i bezpieczeństwa
+demo/       wersja działająca w przeglądarce (GitHub Pages)
+scripts/    budowa demo
+tests/      testy API, logiki, bezpieczeństwa i demo
 ```
 
 ## Autor

@@ -10,6 +10,5 @@
 ## Do poprawy
 
 - [ ] Logowanie dwuetapowe dla administratora
-- [ ] Uruchamianie testów na GitHub Actions
 
 Hosting i baza danych: [README](README.md#hosting).
